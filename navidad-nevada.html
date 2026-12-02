@@ -4,13 +4,16 @@
 <!--
   NEVADA ACOGEDORA v3 - overlay 9:16, fondo transparente.
   TikTok LIVE Studio / OBS: Fuente de navegador 1080 x 1920 (o cualquier 9:16, se ajusta solo).
-  El dibujo usa un lienzo fijo 9:16, asi la composicion es identica en cualquier tamano.
+  El overlay llena TODA la fuente: se adapta solo a la proporcion de la ventana (9:16, 9:19.5, etc.).
+  Si aun asi queda zona vacia, la fuente es mas chica que el lienzo de TikTok: agrandala hasta cubrirlo
+  y usa alto=<alto/ancho del lienzo> para que no se deforme (ej.: alto=2.12).
 
   Ajustes por URL (ej.: archivo.html?cara=.15&velocidad=.5):
     opacidad   .05-1    transparencia general (.85)
     cara       0-1      opacidad que queda en el centro, donde esta tu cara (.2)
     centro     .2-.9    ancho de la zona de la cara (.55)
     caray      .15-.75  altura de la zona de la cara (.4)
+    alto       1.2-2.8  proporcion alto/ancho del lienzo (auto = la de la ventana; 16/9=1.78, 19.5/9=2.17)
     guia       1/0      dibuja la zona de la cara (rojo = mas atenuado, celeste = inicio del desvanecido)
     velocidad  .2-2     velocidad de caida de la nieve (.7)
     fps        15-60    (30)
@@ -25,7 +28,7 @@
 -->
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-#stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*9/16));aspect-ratio:9/16}
+#stage{position:fixed;inset:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style></head>
 <body><div id="stage"><canvas id="c"></canvas></div>
@@ -40,7 +43,9 @@ const OP=clamp(num('opacidad',.85),.05,1),FPS=clamp(num('fps',30),15,60),RES=cla
   VEL=clamp(num('velocidad',.7),.2,2),FACE=clamp(num('cara',.2),0,1),CEN=clamp(num('centro',.55),.2,.9),CY=clamp(num('caray',.4),.15,.75),
   GUIDE=num('guia',0)!==0,FIREP=num('chimenea',1)!==0,TXT=Q.get('texto')||'\u00a1FELIZ NAVIDAD!';
 /* Lienzo logico fijo 9:16: todo se dibuja en 540x960 y se escala */
-const W=540,H=960,K=W/420,dpr=RES;
+const W=540,HD=960,K=W/420,dpr=RES;
+const vr=(innerWidth>0&&innerHeight>0)?innerHeight/innerWidth:16/9;
+const RATIO=clamp(num('alto',vr),1.2,2.8),H=Math.round(W*RATIO);
 cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
 let t=0,dtG=1;
 const REG=[];
@@ -74,7 +79,6 @@ const STAR=cnv(64,64,g=>{g.translate(32,32);
     r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.5,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(-len,-wd/2,len*2,wd);g.restore()}
   const c=g.createRadialGradient(0,0,0,0,0,9);c.addColorStop(0,'rgba(255,255,255,.9)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;g.fillRect(-9,-9,18,18)});
 const BALL=cnv(32,32,g=>{const r=g.createRadialGradient(12,11,1,16,16,15);r.addColorStop(0,'#ffffff');r.addColorStop(.6,'#eef4ff');r.addColorStop(1,'#aebfe0');g.fillStyle=r;g.beginPath();g.arc(16,16,15,0,TAU);g.fill()});
-const FOG=cnv(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(215,236,255,.55)');r.addColorStop(.5,'rgba(190,222,255,.22)');r.addColorStop(1,'rgba(190,222,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
 /* Aurora: cortinas con borde suave y franja morada abajo */
 const AUR=[140,165,290].map(hu=>cnv(64,256,(g,sw,sh)=>{
   const r=g.createLinearGradient(0,0,0,sh);r.addColorStop(0,`hsla(${hu},90%,60%,0)`);r.addColorStop(.1,`hsla(${hu},90%,68%,.85)`);r.addColorStop(.4,`hsla(${hu},90%,55%,.3)`);r.addColorStop(1,`hsla(${hu},90%,50%,0)`);
@@ -117,7 +121,7 @@ const SMB=cnv(224,320,g=>{
   for(const y of [-1.72,-1.42,-1.12]){g.fillStyle='#12101a';g.beginPath();g.arc(.05,y,.065,0,TAU);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(.07,y-.02,.02,0,TAU);g.fill()}
 });
 /* Chimenea: cuerpo prerenderizado (ladrillos, arco, troncos, repisa) */
-const FW=W*.25,FH=H*.135,FX=W*.03,FY=H*.975-FH,FSC=2,FMX=FW*.1,FMY=FH*.14;
+const FW=W*.25,FH=W*.25*.96,FX=W*.03,FY=H*.975-FH,FSC=2,FMX=FW*.1,FMY=FH*.14;
 const arch=(c,ox,oy)=>{const al=FW*.22,ar=FW*.78,at=FH*.42;c.beginPath();c.moveTo(ox+al,oy+FH);c.lineTo(ox+al,oy+at+FH*.1);c.quadraticCurveTo(ox+al,oy+at-FH*.04,ox+FW/2,oy+at-FH*.04);c.quadraticCurveTo(ox+ar,oy+at-FH*.04,ox+ar,oy+at+FH*.1);c.lineTo(ox+ar,oy+FH);c.closePath()};
 const FIRE_BODY=FIREP?cnv(Math.round((FW+2*FMX)*FSC),Math.round((FH+FMY)*FSC),g=>{
   g.scale(FSC,FSC);g.translate(FMX,FMY);
@@ -143,7 +147,7 @@ const STK=['#c81d2f','#2e9a4e','#c81d2f'].map((col,i)=>cnv(28,56,g=>{
   const sh=g.createLinearGradient(5,0,20,0);sh.addColorStop(0,'rgba(255,255,255,.2)');sh.addColorStop(1,'rgba(0,0,0,.28)');g.fillStyle=sh;g.fill();
   g.fillStyle=i===1?'#c81d2f':'#2e9a4e';g.beginPath();g.ellipse(22,47,5,4,.4,0,TAU);g.fill();g.beginPath();g.ellipse(10,46,4,5,0,0,TAU);g.fill();
   g.fillStyle='#f6f6f0';g.beginPath();g.ellipse(11.5,7,10.5,5.5,0,0,TAU);g.fill();g.fillStyle='rgba(120,140,170,.25)';g.beginPath();g.ellipse(12,9,9,3,0,0,TAU);g.fill()}));
-const BG=ctx.createLinearGradient(0,H*.9,0,H);BG.addColorStop(0,'#f8fbff');BG.addColorStop(1,'#cddcf3');
+const BG=ctx.createLinearGradient(0,H-HD*.1,0,H);BG.addColorStop(0,'#f8fbff');BG.addColorStop(1,'#cddcf3');
 const G={}; /* gradientes del capibara y renos (se crean una vez) */
 function mkG(){
   G.deer=ctx.createLinearGradient(0,-.6,0,.55);G.deer.addColorStop(0,'#b58354');G.deer.addColorStop(1,'#6a4325');
@@ -156,7 +160,7 @@ const mask=cnv(Math.round(W/2),Math.round(H/2),g=>{
 
 /* ================= Estado ================= */
 const LAY=[{n:60,r:[1.2,2.4],v:[.2,.34],a:.6,wf:.35,k:0},{n:38,r:[3.6,7],v:[.4,.68],a:.82,wf:1,k:1},{n:10,r:[12,24],v:[.85,1.3],a:.42,wf:1.6,k:2}];
-let flakes=[],stars=[],strands=[],frost=[],balls=[],puffs=[],gifts=[],dust=[],txtP=[],snowman=null,santa=null,shoot=null;
+let flakes=[],stars=[],strands=[],balls=[],puffs=[],gifts=[],dust=[],txtP=[],snowman=null,santa=null,shoot=null;
 let snowT=rand(2700,3900),santaT=rand(2400,3600),shootT=rand(900,1800),gustT=rand(500,1100),storm=0,sT=0,gV=0,gT=0,wb=0,wm=0,acc=.18,boost=0,tint=0,mode=0,modeT=0,sliding=0;
 const SPK=Array.from({length:18},()=>({x:rand(.02,.98),ph:rand(0,TAU),s:rand(.03,.08)}));
 const WS=.5+.5*VEL;
@@ -167,15 +171,10 @@ function mkFlake(L,anyY){
   return f}
 function init(){
   flakes=[];for(const L of LAY){const n=Math.round(L.n*QTY);for(let i=0;i<n;i++)flakes.push(mkFlake(L,true))}
-  stars=Array.from({length:Math.round(34*QTY)},()=>({x:rand(0,W),y:rand(0,H*.3),r:rand(.6,1.7)*K,ph:rand(0,TAU),s:rand(.015,.045),g:Math.random()<.12}));
+  stars=Array.from({length:Math.round(34*QTY)},()=>({x:rand(0,W),y:rand(0,HD*.3),r:rand(.6,1.7)*K,ph:rand(0,TAU),s:rand(.015,.045),g:Math.random()<.12}));
   strands=[];let ci=0;const bulb=(x0,y0,top,s)=>({x0,y0,hi:(ci++)%5,ph:rand(0,TAU),top,s,a:.5,px:x0,py:y0});
   for(const sx of [.03,.97]){const s=[];for(let y=.03*H,i=0;y<.9*H;y+=38*K,i++)s.push(bulb(sx*W+Math.sin(i*.9)*7*K,y,false,0));strands.push(s)}
   const n=4,sw=W/n;for(let i=0;i<n;i++){const s=[];for(let j=0;j<=7;j++){const u=j/7,sn=Math.sin(u*Math.PI);s.push(bulb((i+u)*sw,(.01+sn*.025)*H,true,sn))}strands.push(s)}
-  frost=[];for(const [ox,oy,a0,sc] of [[0,0,Math.PI/4,1],[W,0,Math.PI*.75,1],[W,H,-Math.PI*.75,.7]]){
-    const segs=[],q=[[ox,oy,a0,W*.2*sc,0]];
-    while(q.length&&segs.length<130){const [x,y,a,l,d]=q.shift(),x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;segs.push([x,y,x2,y2]);
-      if(d<4){const m=d===0?3:2;for(let i=0;i<m;i++)q.push([x2,y2,a+(i-(m-1)/2)*rand(.5,.9),l*rand(.5,.68),d+1])}}
-    frost.push({ox,oy,segs})}
   /* precalentar texturas: evita tirones la primera vez que aparece cada sprite */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=.01;for(const c of REG)ctx.drawImage(c,0,0,2,2);ctx.globalAlpha=1;
 }
@@ -236,8 +235,8 @@ function drawStars(){for(const s of stars){const a=OP*(.3+.7*Math.abs(Math.sin(t
 /* Aurora en cortinas suaves que ondulan y mezclan verde/turquesa/morado */
 function aurora(){
   ctx.globalCompositeOperation='lighter';const n=44,rw=W/n,ph=t*.004;
-  for(let i=0;i<n;i++){const x=i*rw+rw/2,top=H*(.04+.025*Math.sin(x*.012+ph)+.012*Math.sin(x*.031-ph*1.7)),
-    ln=H*(.1+.07*(.5+.5*Math.sin(x*.02+ph*1.2+Math.sin(i*.4+ph*2.5)*.8))),kf=(.5+.5*Math.sin(x*.006+ph*.8))*1.999,i0=Math.floor(kf),f=kf-i0,
+  for(let i=0;i<n;i++){const x=i*rw+rw/2,top=HD*(.04+.025*Math.sin(x*.012+ph)+.012*Math.sin(x*.031-ph*1.7)),
+    ln=HD*(.1+.07*(.5+.5*Math.sin(x*.02+ph*1.2+Math.sin(i*.4+ph*2.5)*.8))),kf=(.5+.5*Math.sin(x*.006+ph*.8))*1.999,i0=Math.floor(kf),f=kf-i0,
     a=(.45+.4*Math.sin(i*.33+t*.007))*.5*OP;
     ctx.globalAlpha=a*(1-f);ctx.drawImage(AUR[i0],x-rw*1.25,top,rw*2.5,ln);
     ctx.globalAlpha=a*f;ctx.drawImage(AUR[i0+1],x-rw*1.25,top,rw*2.5,ln)}
@@ -249,19 +248,6 @@ function drawShoot(){
   const g=ctx.createLinearGradient(S.x,S.y,tx,ty);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.3,'rgba(190,220,255,.45)');g.addColorStop(1,'rgba(160,200,255,0)');
   ctx.globalAlpha=a;ctx.strokeStyle=g;ctx.lineCap='round';ctx.lineWidth=2.4*K;ctx.beginPath();ctx.moveTo(S.x,S.y);ctx.lineTo(tx,ty);ctx.stroke();
   ctx.globalCompositeOperation='lighter';glow(S.x,S.y,9*K,48,a);ctx.globalAlpha=a*.7;const r=7*K;ctx.drawImage(STAR,S.x-r,S.y-r,2*r,2*r);ctx.globalCompositeOperation='source-over';
-}
-/* Escarcha que crece desde las esquinas (con vaho) y se derrite, sin saltos */
-function drawFrost(){
-  const g=clamp(Math.sin((t/3000)*TAU)*1.4+.15);if(g<=.001)return;const e=ease(g);
-  ctx.lineCap='round';ctx.lineJoin='round';
-  for(const fc of frost){const segs=fc.segs;
-    ctx.globalAlpha=e*.3*OP;const R=W*.42;ctx.drawImage(FOG,fc.ox-R,fc.oy-R,2*R,2*R);
-    const nf=segs.length*e,n=Math.floor(nf);
-    ctx.beginPath();for(let i=0;i<n;i++){const s=segs[i];ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3])}
-    if(n<segs.length){const s=segs[n],f=nf-n;ctx.moveTo(s[0],s[1]);ctx.lineTo(s[0]+(s[2]-s[0])*f,s[1]+(s[3]-s[1])*f)}
-    ctx.globalAlpha=.28*OP;ctx.strokeStyle='rgba(170,215,255,1)';ctx.lineWidth=4*K;ctx.stroke();
-    ctx.globalAlpha=.8*OP;ctx.strokeStyle='rgba(225,242,255,1)';ctx.lineWidth=1.4*K;ctx.stroke();
-    ctx.globalAlpha=.95*OP;ctx.strokeStyle='#ffffff';ctx.lineWidth=.5*K;ctx.stroke()}
 }
 /* Guirnaldas: cable curvo, bombillas con brillo, transiciones suaves entre modos */
 function drawStrands(){
@@ -405,10 +391,10 @@ function drawFlakes(a,b){
     else put(f.p,f.x,f.y,f.r,al)}
 }
 /* Nieve acumulada con brillos; al llenarse hay avalancha suave */
-const bankY=(x,o)=>Math.sin(x*.02+3+o)*H*.0045+Math.sin(x*.009+o*.5)*H*.0045;
+const bankY=(x,o)=>Math.sin(x*.02+3+o)*HD*.0045+Math.sin(x*.009+o*.5)*HD*.0045;
 function bank(){
-  const y0=H*(.985-.034*acc-.006*storm),ph=t*.0004,st=W/36;
-  ctx.globalAlpha=OP*.55;ctx.fillStyle='#bcd2f0';ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+1;x+=st)ctx.lineTo(x,y0-H*.009+bankY(x,1.7+ph));ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  const y0=H*.985-HD*(.034*acc+.006*storm),ph=t*.0004,st=W/36;
+  ctx.globalAlpha=OP*.55;ctx.fillStyle='#bcd2f0';ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+1;x+=st)ctx.lineTo(x,y0-HD*.009+bankY(x,1.7+ph));ctx.lineTo(W,H);ctx.closePath();ctx.fill();
   ctx.globalAlpha=OP*.96;ctx.fillStyle=BG;ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+1;x+=st)ctx.lineTo(x,y0+bankY(x,ph));ctx.lineTo(W,H);ctx.closePath();ctx.fill();
   ctx.globalAlpha=OP*.5;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.2*K;ctx.beginPath();for(let x=0;x<=W+1;x+=st){const y=y0+bankY(x,ph)+.8;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
   ctx.globalCompositeOperation='lighter';
@@ -427,7 +413,7 @@ function draw(){
   boost=Math.max(0,boost-dtG);tint=Math.max(0,tint-dtG);acc=Math.min(1.05,acc+.00006*dtG);
   if(acc>=1&&!sliding){sliding=1;snowText(TXT);puff(W*.5,H*.95,10)}
   if(sliding){acc-=.0035*dtG;if(Math.random()<.5*dtG)puff(rand(.05,.95)*W,H*.95,3);if(acc<=.12){acc=.12;sliding=0}}
-  drawStars();aurora();drawShoot();drawFlakes(0,0);drawFrost();drawStrands();drawSnowman();drawFire();if(santa)drawSanta();
+  drawStars();aurora();drawShoot();drawFlakes(0,0);drawStrands();drawSnowman();drawFire();if(santa)drawSanta();
   drawFlakes(1,2);drawDust();drawBalls();drawText();bank();
   if(storm>.02){ctx.globalAlpha=.12*storm*OP;ctx.fillStyle='#e1eeff';ctx.fillRect(0,0,W,H)}
 }
@@ -459,6 +445,7 @@ function loop(ts){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   ctx.clearRect(0,0,W,H);draw();faceDim();
 }
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(Q.get('alto')||innerWidth<50||innerHeight<50)return;if(Math.abs(innerHeight/innerWidth-RATIO)>.03)location.reload()},500)});
 init();requestAnimationFrame(loop);
 })();
 </script></body></html>
