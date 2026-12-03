@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Navidad TikTok LIVE - Nevada acogedora v6 (overlay 9:16)</title>
+<title>Navidad TikTok LIVE - Nevada acogedora v7 (overlay 9:16)</title>
 <!--
-  NEVADA ACOGEDORA v6 - overlay 9:16, fondo transparente.
+  NEVADA ACOGEDORA v7 - overlay 9:16, fondo transparente.
   TikTok LIVE Studio / OBS: Fuente de navegador 1080 x 1920 (o cualquier 9:16, se ajusta solo).
-  El overlay llena TODA la fuente: se adapta solo a la proporcion de la ventana (9:16, 9:19.5, etc.).
+  El overlay llena TODA la fuente y se adapta solo a la proporcion de la ventana (vertical, cuadrada u horizontal):
+  los dibujos conservan su forma y quedan anclados a sus esquinas (arbol a la izquierda, munecos a la derecha).
   Si aun asi queda zona vacia, la fuente es mas chica que el lienzo de TikTok: agrandala hasta cubrirlo
   y usa alto=<alto/ancho del lienzo> para que no se deforme (ej.: alto=2.12).
 
@@ -13,7 +14,7 @@
     cara       0-1      opacidad que queda en el centro, donde esta tu cara (.2)
     centro     .2-.9    ancho de la zona de la cara (.55)
     caray      .15-.75  altura de la zona de la cara (.4)
-    alto       1.2-2.8  proporcion alto/ancho del lienzo (auto = la de la ventana; 16/9=1.78, 19.5/9=2.17)
+    alto       .4-3.2   proporcion alto/ancho del lienzo (auto = la de la ventana, sirve para cualquier pantalla; 16/9=1.78, 19.5/9=2.17)
     guia       1/0      dibuja la zona de la cara (rojo = mas atenuado, celeste = inicio del desvanecido)
     velocidad  .2-2     velocidad de caida de la nieve (.7)
     fps        15-60    (30)
@@ -44,10 +45,14 @@ const Q=new URLSearchParams(location.search),num=(k,d)=>{const v=parseFloat(Q.ge
 const OP=clamp(num('opacidad',.85),.05,1),FPS=clamp(num('fps',30),15,60),RES=clamp(num('calidad',1.5),.75,2),QTY=clamp(num('cantidad',1),.2,2.5),
   VEL=clamp(num('velocidad',.7),.2,2),FACE=clamp(num('cara',.2),0,1),CEN=clamp(num('centro',.55),.2,.9),CY=clamp(num('caray',.4),.15,.75),
   GUIDE=num('guia',0)!==0,TREEP=num('arbol',num('chimenea',1))!==0,JUEGO=num('munecos',1)!==0,TXT=Q.get('texto')||'\u00a1FELIZ NAVIDAD!',TXTMIN=clamp(num('textomin',5),.1,120);
-/* Lienzo logico fijo 9:16: todo se dibuja en 540x960 y se escala */
-const W=540,HD=960,K=W/420,dpr=RES;
+/* Lienzo logico adaptable a cualquier pantalla: 540 de ancho si la pantalla es vertical (9:16, 9:19.5...),
+   960 de alto si es cuadrada u horizontal. Los tamanos usan siempre la misma unidad K (nada se deforma);
+   solo cambia cuanto espacio hay a los lados o arriba, y las cosas se anclan a su esquina. */
+const DW=540,HD=960,K=DW/420;
 const vr=(innerWidth>0&&innerHeight>0)?innerHeight/innerWidth:16/9;
-const RATIO=clamp(num('alto',vr),1.2,2.8),H=Math.round(W*RATIO);
+const RATIO=clamp(num('alto',vr),.4,3.2);
+let W,H;if(RATIO>=HD/DW){W=DW;H=Math.round(DW*RATIO)}else{H=HD;W=Math.round(HD/RATIO)}
+const AR=clamp(W*H/(DW*HD),.6,3.5),dpr=Math.min(RES,Math.sqrt(5e6/(W*H)));
 cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
 let t=0,dtG=1;
 const REG=[];
@@ -123,7 +128,7 @@ const SMB=cnv(224,320,g=>{
   for(const y of [-1.72,-1.42,-1.12]){g.fillStyle='#12101a';g.beginPath();g.arc(.05,y,.065,0,TAU);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(.07,y-.02,.02,0,TAU);g.fill()}
 });
 /* Arbol de Navidad: cuerpo prerenderizado (pisos de ramas, nieve, guirnaldas, bolas, estrella, falda y regalos) */
-const TW=W*.34,TH=TW*1.72,TK=.68,TX=TW*.66*TK+W*.012,GY=H*.962,TSC=2.5,TMX=TW*.2,TMT=64;
+const TW=DW*.34,TH=TW*1.72,TK=.68,TX=TW*.66*TK+W*.012,GY=H*.962,TSC=2.5,TMX=TW*.2,TMT=64;
 const LT=[],TSP=[]; /* luces animadas y destellos del arbol */
 const TREE_BODY=TREEP?cnv(Math.round((TW+2*TMX)*TSC),Math.round((TH+TMT+30)*TSC),g=>{
   g.scale(TSC,TSC);g.translate(TW/2+TMX,TH+TMT);g.lineJoin='round';g.lineCap='round';
@@ -198,7 +203,7 @@ function mkG(){
   G.sled=ctx.createLinearGradient(0,-1.05,0,.2);G.sled.addColorStop(0,'#e0463a');G.sled.addColorStop(1,'#8c1e1a');
 }
 const mask=cnv(Math.round(W/2),Math.round(H/2),g=>{
-  const cx=W/2,cy=H*CY,rx=W*CEN/2+W*.1,ry=H*.23;
+  const cx=W/2,cy=H*CY,rx=DW*CEN/2+DW*.1,ry=H*.23;
   if(FACE<1){g.scale(.5,.5);g.translate(cx,cy);g.scale(1,ry/rx);const r=g.createRadialGradient(0,0,rx*.5,0,0,rx);r.addColorStop(0,`rgba(0,0,0,${1-FACE})`);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(-rx,-rx,2*rx,2*rx)}});
 
 /* ================= Estado ================= */
@@ -213,11 +218,11 @@ function mkFlake(L,anyY){
   if(L.k===0)f.p=DOTP;else if(L.k===2)f.p=BOKP;else if(Math.random()<.12){f.cry=1;f.p=pick(CRYP)}else f.p=pick(SOFTP);
   return f}
 function init(){
-  flakes=[];for(const L of LAY){const n=Math.round(L.n*QTY);for(let i=0;i<n;i++)flakes.push(mkFlake(L,true))}
-  stars=Array.from({length:Math.round(34*QTY)},()=>({x:rand(0,W),y:rand(0,HD*.3),r:rand(.6,1.7)*K,ph:rand(0,TAU),s:rand(.015,.045),g:Math.random()<.12}));
+  flakes=[];for(const L of LAY){const n=Math.round(L.n*QTY*AR);for(let i=0;i<n;i++)flakes.push(mkFlake(L,true))}
+  stars=Array.from({length:Math.round(34*QTY*Math.max(1,W/DW))},()=>({x:rand(0,W),y:rand(0,HD*.3),r:rand(.6,1.7)*K,ph:rand(0,TAU),s:rand(.015,.045),g:Math.random()<.12}));
   strands=[];let ci=0;const bulb=(x0,y0,top,s)=>({x0,y0,hi:(ci++)%5,ph:rand(0,TAU),top,s,a:.5,px:x0,py:y0});
   for(const sx of [.03,.97]){const s=[];for(let y=.03*H,i=0;y<.9*H;y+=38*K,i++)s.push(bulb(sx*W+Math.sin(i*.9)*7*K,y,false,0));strands.push(s)}
-  const n=4,sw=W/n;for(let i=0;i<n;i++){const s=[];for(let j=0;j<=7;j++){const u=j/7,sn=Math.sin(u*Math.PI);s.push(bulb((i+u)*sw,(.01+sn*.025)*H,true,sn))}strands.push(s)}
+  const n=Math.max(4,Math.round(W/DW*4)),sw=W/n;for(let i=0;i<n;i++){const s=[];for(let j=0;j<=7;j++){const u=j/7,sn=Math.sin(u*Math.PI);s.push(bulb((i+u)*sw,(.01+sn*.025)*H,true,sn))}strands.push(s)}
   /* precalentar texturas: evita tirones la primera vez que aparece cada sprite */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=.01;for(const c of REG)ctx.drawImage(c,0,0,2,2);ctx.globalAlpha=1;
 }
@@ -249,47 +254,56 @@ function drawDust(){
     if(d.tw&&Math.sin(t*.3+d.x)>.4){ctx.globalAlpha=d.a*.8*OP;ctx.drawImage(STAR,d.x-r*2,d.y-r*2,r*4,r*4)}}
   ctx.globalCompositeOperation='source-over';compact(dust);
 }
-/* Letrero de copos: las copos se juntan y forman un letrero solido, grande y con contorno (legible sobre cualquier fondo) */
-let TXTSPR=null,TXTH=0,TXTY=0,txtT=-1;
+/* Letrero de nieve: los copos caen, se van acomodando hasta formar las letras, se quedan un rato y despues se disuelven con el viento */
+let TXTSH=null,TXTH=0,TXTY=0,txtT=-1;
+const TXD=['255,255,255','255,238,175'].map(c=>cnv(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,`rgba(${c},1)`);r.addColorStop(.6,`rgba(${c},.96)`);r.addColorStop(1,`rgba(${c},0)`);g.fillStyle=r;g.fillRect(0,0,32,32)})); /* copo solido para las letras */
 function snowText(txt){
   if(txtT>=0)return;
   const words=String(txt).trim().split(/\s+/).filter(Boolean),m=Math.ceil(words.length/2),lines=words.length>1?[words.slice(0,m).join(' '),words.slice(m).join(' ')]:[words[0]||''];
   const fam='Impact,"Arial Black","Helvetica Neue",Arial,sans-serif',mc=document.createElement('canvas').getContext('2d');
-  let fs=150;const setF=c=>{c.font=`bold ${fs}px ${fam}`};setF(mc);
-  while((Math.max(...lines.map(l=>mc.measureText(l).width))>W*.82||lines.length*fs*1.02>H*.24)&&fs>18){fs-=3;setF(mc)}
-  const SC=2,lh=fs*1.02,pad=fs*.22,cw=W,ch=Math.ceil(lines.length*lh+pad*2),ys=lines.map((_,i)=>pad+(i+.5)*lh);
-  const sp=document.createElement('canvas');sp.width=cw*SC;sp.height=ch*SC;
-  const g=sp.getContext('2d');g.scale(SC,SC);g.font=`bold ${fs}px ${fam}`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.miterLimit=2;
-  g.save();g.shadowColor='rgba(0,10,30,.75)';g.shadowBlur=fs*.16*SC;g.shadowOffsetY=fs*.04*SC;g.strokeStyle='#0a1c3d';g.lineWidth=fs*.22;lines.forEach((l,i)=>g.strokeText(l,cw/2,ys[i]));g.restore();
-  g.strokeStyle='#d3202f';g.lineWidth=fs*.11;lines.forEach((l,i)=>g.strokeText(l,cw/2,ys[i]));
-  lines.forEach((l,i)=>{const gr=g.createLinearGradient(0,ys[i]-fs*.45,0,ys[i]+fs*.45);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#cfe5ff');g.fillStyle=gr;g.fillText(l,cw/2,ys[i])});
-  /* mascara de solo relleno para ubicar los copos */
-  const mk=document.createElement('canvas');mk.width=cw;mk.height=ch;const mg=mk.getContext('2d');mg.font=`bold ${fs}px ${fam}`;mg.textAlign='center';mg.textBaseline='middle';mg.fillStyle='#fff';lines.forEach((l,i)=>mg.fillText(l,cw/2,ys[i]));
-  const d=mg.getImageData(0,0,cw,ch).data,maxP=Math.round(1500*QTY);let st=4,pt;
-  do{pt=[];for(let y=st/2;y<ch;y+=st)for(let x=st/2;x<cw;x+=st){if(d[((y|0)*cw+(x|0))*4+3]>128)pt.push([x,y])}st+=.5}while(pt.length>maxP&&st<10);
-  TXTSPR=sp;TXTH=ch;TXTY=H*.05;txtR=Math.max(2.2,(st-.5)*.6);
-  txtP=pt.map(([x,y])=>({x:rand(0,W),y:-rand(10,H*.3),tx:x,ty:TXTY+y,d:rand(0,70),vy:0,g:Math.random()<.22,tw:Math.random()<.14,ph:rand(0,TAU)}));
+  let fs=220;const setF=c=>{c.font=`bold ${fs}px ${fam}`};setF(mc);
+  while((Math.max(...lines.map(l=>mc.measureText(l).width))>W*.84||lines.length*fs*1.02>H*.3||fs>HD*.16)&&fs>18){fs-=3;setF(mc)}
+  const lh=fs*1.02,pad=Math.ceil(fs*.3),cw=W,ch=Math.ceil(lines.length*lh+pad*2),ys=lines.map((_,i)=>pad+(i+.5)*lh);
+  const setT=g=>{g.font=`bold ${fs}px ${fam}`;g.textAlign='center';g.textBaseline='middle'};
+  /* mascara de las letras: de aqui salen las posiciones de los copos */
+  const mk=document.createElement('canvas');mk.width=cw;mk.height=ch;const mg=mk.getContext('2d');setT(mg);mg.fillStyle='#fff';lines.forEach((l,i)=>mg.fillText(l,cw/2,ys[i]));
+  /* sombra suave azulada con forma de letra: solo ayuda a que se lea sobre fondos claros */
+  const sh=document.createElement('canvas');sh.width=cw;sh.height=ch;const sg=sh.getContext('2d');setT(sg);
+  sg.shadowColor='rgba(8,24,64,.6)';sg.shadowBlur=fs*.14;sg.shadowOffsetX=cw+300;sg.fillStyle='#000';
+  for(let k=0;k<2;k++)lines.forEach((l,i)=>sg.fillText(l,cw/2-(cw+300),ys[i]));
+  const d=mg.getImageData(0,0,cw,ch).data,maxP=Math.round(3400*QTY);let st=3,pt;
+  do{pt=[];for(let y=st/2;y<ch;y+=st)for(let x=st/2;x<cw;x+=st){if(d[((y|0)*cw+(x|0))*4+3]>128)pt.push([x,y])}st+=.5}while(pt.length>maxP&&st<12);
+  TXTSH=sh;TXTH=ch;TXTY=Math.max(H*.045,Math.min(H*.07,H*.5-ch));txtR=(st-.5)*.95;
+  txtP=pt.map(([x,y])=>{const ty=TXTY+y;return{tx:x,ty,sx:x+rand(-55,55),sy:ty-rand(220,600),d:rand(0,130),D:rand(100,200),dd:rand(0,140)+x/cw*80,
+    ph:rand(0,TAU),vx:0,vy:0,x:0,y:0,ds:0,g:Math.random()<.06}});
   txtT=0;
 }
 function drawText(){
-  if(txtT<0)return;txtT+=dtG;const T=txtT,HOLD=840,FALL=100,k=1-Math.pow(.93,dtG);
+  if(txtT<0)return;txtT+=dtG;const T=txtT,HOLD=900,A=Math.min(1,OP+.1);let alive=0;
   ctx.globalCompositeOperation='source-over';
-  const sa=clamp((T-55)/45)*clamp(1-(T-HOLD)/40);
-  if(sa>0){ctx.globalAlpha=sa;ctx.drawImage(TXTSPR,0,TXTY,W,TXTH)}
+  const sa=clamp((T-130)/200)*clamp(1-(T-HOLD-40)/140);
+  if(sa>0){ctx.globalAlpha=sa*.85;ctx.drawImage(TXTSH,0,TXTY,W,TXTH)}
   for(const p of txtP){
-    if(T<p.d)continue;let a=1,r=txtR;
-    if(T<HOLD){p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;
-      if(T>150){if(!p.tw)continue;a=.35+.65*Math.abs(Math.sin(t*.1+p.ph));r*=1.3}
-      else a=clamp((T-p.d)/20)*(1-.6*clamp((T-100)/50))}
-    else{p.vy+=.05*K*dtG;p.y+=p.vy*dtG;p.x+=wm*K*dtG;a=clamp(1-(T-HOLD)/FALL)}
-    ctx.globalAlpha=a*OP;ctx.drawImage(p.g?SET[1].dot:SET[0].dot,p.x-r,p.y-r,2*r,2*r)}
-  if(T>HOLD+FALL+10){txtP=[];txtT=-1;TXTSPR=null}
+    let x,y,a=1,r=txtR;
+    if(T<HOLD+p.dd){
+      alive++;const u=clamp((T-p.d)/p.D);if(u<=0)continue;
+      const e=1-Math.pow(1-u,1.8);
+      x=p.tx+(p.sx-p.tx)*(1-e)+Math.sin(T*.07+p.ph)*16*(1-u);y=p.sy+(p.ty-p.sy)*e;
+      a=clamp(u*5);r*=.5+.5*u;if(u>=1)r*=1+.08*Math.sin(t*.2+p.ph);
+    }else{
+      const q=T-HOLD-p.dd;if(q>95)continue;alive++;
+      if(!p.ds){p.ds=1;p.x=p.tx;p.y=p.ty;p.vx=rand(-.35,.35)*K+wm*K;p.vy=rand(.05,.4)*K}
+      p.vy+=.012*K*dtG;p.vx+=(wm*.012+Math.sin(T*.05+p.ph)*.012)*K*dtG;p.x+=p.vx*dtG;p.y+=p.vy*dtG;
+      x=p.x;y=p.y;a=clamp(1-q/95);r*=1-.35*q/95;
+    }
+    ctx.globalAlpha=a*A;ctx.drawImage(p.g?TXD[1]:TXD[0],x-r,y-r,2*r,2*r)}
+  if(!alive){txtP=[];txtT=-1;TXTSH=null}
 }
 
 /* ================= Escena ================= */
 function spawnSnow(){snowman={side:Math.random()<.5?-1:1,y:rand(.36,.58)*H,t:0,hold:rand(260,380),th:-1,thrown:false,a0:-.9}}
 function spawnShoot(){shoot={x:rand(.3,.98)*W,y:rand(.02,.22)*H,vx:-rand(5,7.5)*K,vy:rand(2.2,3.4)*K,l:0,m:rand(55,80)}}
-function spawnSanta(){if(santa)return;const dir=Math.random()<.5?-1:1;santa={dir,x:dir>0?-W*.35:W*1.35,y:rand(.08,.34)*H,ph:0,gt:rand(90,160),dt:0};santaT=1e9}
+function spawnSanta(){if(santa)return;const dir=Math.random()<.5?-1:1;santa={dir,x:dir>0?-DW*.35:W+DW*.35,y:rand(.08,.34)*H,ph:0,gt:rand(90,160),dt:0};santaT=1e9}
 function drawStars(){for(const s of stars){const a=OP*(.3+.7*Math.abs(Math.sin(t*s.s+s.ph)));
   if(s.g&&a>.6){ctx.globalAlpha=a*.6;const r=s.r*5;ctx.drawImage(STAR,s.x-r,s.y-r,2*r,2*r)}
   ctx.globalAlpha=a;const r=s.r*2.2;ctx.drawImage(SET[0].dot,s.x-r,s.y-r,2*r,2*r)}}
@@ -363,7 +377,7 @@ function drawSnowman(){
 let play=null;
 function initPlay(){
   const s=13*K,mk=(x,dir,ph)=>({x,dir,s,ph,th:-1,a0:-.9,ang:-.9,hit:0,hop:0,rel:0,miss:0,tg:null});
-  play={a:mk(W*.68,1,0),b:mk(W*.89,-1,2.2),balls:[],turn:Math.random()<.5?0:1,wait:rand(60,110),n:0};
+  play={a:mk(W-DW*.32,1,0),b:mk(W-DW*.11,-1,2.2),balls:[],turn:Math.random()<.5?0:1,wait:rand(60,110),n:0};
 }
 function drawPlay(){
   if(!JUEGO)return;if(!play)initPlay();
@@ -456,7 +470,7 @@ function capy(ph){
 }
 function drawSanta(){
   const S=santa;S.x+=S.dir*1.2*K*dtG;S.ph+=.17*dtG;
-  if((S.dir>0&&S.x>W*1.4)||(S.dir<0&&S.x<-W*.4)){santa=null;santaT=rand(3600,6000);return}
+  if((S.dir>0&&S.x>W+DW*.4)||(S.dir<0&&S.x<-DW*.4)){santa=null;santaT=rand(3600,6000);return}
   if(!G.deer)mkG();
   const s=11*K,y=S.y+Math.sin(S.ph*.33)*6*K,tilt=Math.cos(S.ph*.33)*.04*S.dir;
   S.dt-=dtG;if(S.dt<=0){S.dt=2.2;addDust(S.x-S.dir*2*s,y+.4*s,S.dir)}
@@ -527,7 +541,7 @@ function draw(){
 /* Atenua (no borra) la zona de la cara con una mascara prerenderizada */
 function faceDim(){
   if(FACE<1){ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=1;ctx.drawImage(mask,0,0,W,H);ctx.globalCompositeOperation='source-over'}
-  if(GUIDE){const cx=W/2,cy=H*CY,rx=W*CEN/2+W*.1,ry=H*.23;ctx.save();ctx.globalAlpha=1;ctx.setLineDash([10,8]);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,60,60,.9)';ctx.beginPath();ctx.ellipse(cx,cy,rx*.5,ry*.5,0,0,TAU);ctx.stroke();
+  if(GUIDE){const cx=W/2,cy=H*CY,rx=DW*CEN/2+DW*.1,ry=H*.23;ctx.save();ctx.globalAlpha=1;ctx.setLineDash([10,8]);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,60,60,.9)';ctx.beginPath();ctx.ellipse(cx,cy,rx*.5,ry*.5,0,0,TAU);ctx.stroke();
     ctx.strokeStyle='rgba(60,220,255,.9)';ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,TAU);ctx.stroke();ctx.restore()}
 }
 const like=n=>{acc=Math.min(1.05,acc+(parseInt(n)||1)*.004)};
@@ -552,7 +566,7 @@ function loop(ts){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   ctx.clearRect(0,0,W,H);draw();faceDim();drawText();
 }
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(Q.get('alto')||innerWidth<50||innerHeight<50)return;if(Math.abs(innerHeight/innerWidth-RATIO)>.03)location.reload()},500)});
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(Q.get('alto')||innerWidth<50||innerHeight<50)return;if(Math.abs(clamp(innerHeight/innerWidth,.4,3.2)-RATIO)>.03)location.reload()},500)});
 init();requestAnimationFrame(loop);
 })();
 </script></body></html>
